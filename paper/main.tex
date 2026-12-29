@@ -47,14 +47,14 @@
 \begin{abstract}
     There are many extant models of hypergraphs with interactions governed by attribute-based homophily between nodes, but most of these models assume independence between edges conditional on node parameters. 
     Relaxing this assumption, we study a mechanistic model of growing hypergraphs in which edge formation is influenced by both previous edges and binary node labels. 
-    Edges form in this model as noisy copies of previous edges, where the transmission of nodes from one edge to the next depends on multiple homophilic mechanisms governed by labels.
+    Edges form in this model as noisy copies of previous edges, where the transmission of nodes from one edge to the next depends on multiple homophilic mechanisms governed by the node labels.
     These mechanisms give rise to tunable assortative structure in the hypergraph. 
     We first derive several asymptotic properties of our model, including the joint distribution of labels within edges and the degree distribution.
     We then turn to two inference problems. 
-    Our model defines a likelihood over a labeled hypergraph, allowing us to use standard maximum-likelihood techniques to structure algorithms. 
+    Our model defines a likelihood over a labeled hypergraph, allowing us to use standard maximum-likelihood techniques to structure algorithms for these problems. 
     We estimate the model parameters on synthetic and real data via (stochastic) expectation maximization. 
-    These estimates give statistically-principled descriptions of the operation of homophily in empirical polyadic systems. 
-    We also demonstrate an approach to community detection via simulated annealing which, though computationally expensive, achieves competitive results on both synthetic data and certain empirical data sets known to be challenging to community detection techniques based on the edge-independence assumption. 
+    These estimates give statistically principled descriptions of the operation of homophily in empirical polyadic systems. 
+    We also demonstrate an approach to community detection via simulated annealing which, though computationally expensive, achieves competitive results on both synthetic data and certain empirical data sets known to be challenging to community detection techniques which assume edge-independence.
     Our findings highlight the importance of incorporating edge- and label-dependence in higher-order modeling and data analysis. 
 \end{abstract}
 
@@ -64,21 +64,22 @@
 \section{Introduction}
 
     Hypergraphs provide a natural, flexible data representation for complex systems with polyadic (multi-way) interactions; such systems form one class of \emph{higher-order networks} \cite{battistonNetworksPairwiseInteractions2020,bick2023higher}.
-    Systems naturally modeled as hypergraphs include social interaction networks (both in-person \cite{mastrandrea2015contact} and online \cite{bensonSimplicialClosureHigherorder2018}), academic co-authorship neteworks, \cite{wu2022hypergraph}, and networks of ecological relations \cite{levine2017beyond}. 
-    Much recent work has emphasized the importance of faithfully representing polyadic structure rather than reducing it to dyadic interactions via graph projections \cite{battistonNetworksPairwiseInteractions2020,bick2023higher} .
+    Systems naturally modeled as hypergraphs include social interaction networks (both in-person \cite{mastrandrea2015contact} and online \cite{bensonSimplicialClosureHigherorder2018}), academic coauthorship networks \cite{wu2022hypergraph}, and networks of ecological relations \cite{levine2017beyond}. 
+    Much recent work has emphasized the importance of faithfully representing polyadic structure rather than reducing it to dyadic interactions via graph projections \cite{battistonNetworksPairwiseInteractions2020,bick2023higher}.
 
     Our focus in this work is the mechanism of homophily---the tendency of nodes to interact with other nodes with similar attributes---in hypergraph data. 
-    One way to model homophily in hypergraphs is via stochastic generative models, which define probability distributions over hypergraphs. 
+    One way to model homophily in hypergraphs is via stochastic generative models. 
+    These models define probability distributions over hypergraphs. 
     In one standard framework, a set $\nodes$ of $n$ nodes is initialized along with a vector $\vz \in \{1,\ldots,k\}^n$ that assigns to each node one of $k$ community labels. 
-    One then forms the edge set $\edges$ iteratively by visiting each subset $R \subseteq \nodes$ and independently assigning $a_R \in \mathbb{N}$ (possibly repeated) edges to $R$ according to a distribution $\lik(a_R | \vz_R ;\paramvector)$, where $\vz_R$ is the vector of labels of the nodes in $R$ and $\paramvector$ is a set of model parameters.
-    Independence of sampling results in a probability distribution over hypergraphs which can be factorized into a product of edge probabilities conditioned on the node labels and model parameters: 
+    One then forms the edge set $\edges$ iteratively by visiting each subset $R \subseteq \nodes$ and independently assigning $a_R \in \mathbb{N}$ (possibly repeated) edges to $R$ according to a distribution $\lik(a_R | \vz_R ;\paramvector)$, where $\vz_R$ is the vector of labels of the nodes in subset $R$ and $\paramvector$ is a vector of model parameters.
+    Since the assignments are independent, the resulting probability distribution over hypergraphs can be factorized into a product over node subsets, conditioned on labels and model parameters: 
     \begin{align}
         \lik(\hypergraph | \vz; \paramvector) = \prod_{R \subseteq \nodes} \lik(a_R | \vz_R; \paramvector) \;. \label{eq:edge-independence}
     \end{align}
     Many generative models fall into this broad scheme, including hypergraph stochastic block models and some of their generalizations \cite{chodrowGenerativeHypergraphClustering2021,ruggeriCommunityDetectionLarge2023,kim2018stochastic,badalyanStructureInferenceHypergraphs2024,hood2026broad}.
 
 
-    Models of this type often underly algorithms for hypergraph community detection (also called \emph{clustering} or \emph{partitioning}), in which one seeks to estimate the latent node labels $\vz$ given an observed hypergraph $\hypergraph$.
+    Models of this type often underlie algorithms for hypergraph community detection (also called \emph{clustering} or \emph{partitioning}), in which one seeks to estimate the latent node labels $\vz$ given an observed hypergraph $\hypergraph$.
     The conditional independence property \eqref{eq:edge-independence} is extremely useful for computation in this context.  
     Factorizability of the likelihood enables many efficiencies in various inference algorithms, including approximate maximum-likelihood estimation via direct optimization \cite{chodrowGenerativeHypergraphClustering2021} or expectation-maximization \cite{ruggeriCommunityDetectionLarge2023}; spectral methods \cite{chodrowNonbacktrackingSpectralClustering2023,fernandez2026achieving,li2026higher}; and message passing \cite{ruggeri2024message}. 
     Another recent optimization-based approach \cite{kritschgauCommunityDetectionHypergraphs2024} is equivalent to a microcanonical version of the stochastic block model, which satisfies an asymptotic form of edge-independence in the large sparse limit.
@@ -87,10 +88,10 @@
     Edge independence, however, is a strong and often unrealistic assumption for modeling hypergraph data. 
     A parallel line of work has found that polyadic data sets often contain significant edge correlations \cite{bensonSimplicialClosureHigherorder2018,landrySimplicialityHigherorderNetworks2024,leeHowHyperedgesOverlap2021}.
     These correlations are often observed as \emph{similarity between interactions}.
-    When an interaction occurs on a set $R \subseteq \nodes$, this increases the likelihood of observing a new interaction on a set $S \subseteq \nodes$ correlated with $R$ in the sense that $R\cap S$ is larger than would be expected by chance. 
+    When an interaction occurs on a set $R \subseteq \nodes$, this increases the likelihood of observing a new interaction on a set $S \subseteq \nodes$ correlated with $R$ in the sense that the intersection $R\cap S$ is larger than would be expected by chance \cite{chodrowConfigurationModelsRandom2020}. 
     That is, new interactions are likely to have large overlap with the interactions we have already observed.
     These overlaps can be shown to affect the kinds of dynamics which can unfold on the hypergraph \cite{maliziaHyperedgeOverlapDrives2025,lamata2025hyperedge}. 
-    Several generative models for the growth of hypergraphs with edge-dependence have been proposed \cite{bensonSequencesSets2018,avinRandomPreferentialAttachment2019,heEdgeCorrelationsLink2025,leeTHyMeTemporalHypergraph2021,leeTemporalHypergraphMotifs2023}, including some with explicit nodel labels and corresponding homophilic mechanisms \cite{giroirePreferentialAttachmentHypergraph2022,giroirePreferentialAttachmentHypergraph2022a,kaminski2023hypergraph}; see \cite{laber2026guide} for a recent review.\footnote{We note that the above are all models \emph{of} hypergraph formation rather than models of dynamics \emph{on} hypergraphs; recent work argues that the latter may be better expressed via dyadic graph models \cite{peixoto2026graphs} but does not treat the former.}
+    Several generative models for the growth of hypergraphs with edge-dependence have been proposed \cite{bensonSequencesSets2018,avinRandomPreferentialAttachment2019,heEdgeCorrelationsLink2025,leeTHyMeTemporalHypergraph2021,leeTemporalHypergraphMotifs2023}, including some with explicit node labels and corresponding homophilic mechanisms \cite{giroirePreferentialAttachmentHypergraph2022,giroirePreferentialAttachmentHypergraph2022a,kaminski2023hypergraph}; see \cite{laber2026guide} for a recent review.\footnote{We note that the above are all models \emph{of} hypergraph formation rather than models of dynamics \emph{on} hypergraphs; recent work argues that the latter may be better expressed via dyadic graph models \cite{peixoto2026graphs} but does not treat the former.}
 
     Of the generative models of hypergraph growth with both edge-dependence and node labels, we are unaware of any which allow for statistically-motivated inference of either the dynamical parameters or the latent node labels.
     In this paper, we aim to connect stochastic generative modeling of edge-dependent, node-labeled hypergraphs to inference algorithms. 
@@ -100,13 +101,13 @@
     In \Cref{sec:model-description}, we describe \model{} and several of its limiting properties, including edge structure and degree distribution.
     We turn to optimization-based inference methods in \Cref{sec:inference}, considering both parameter inference and community detection.
     Evaluating the likelihood of our model requires marginalizing over a set of latent variables that govern the noisy copy mechanism, which is computationally expensive. 
-    To estimate our model's parameters when node labels are known, we therefore describe a stochastic expectation-maximization algorithm with favorable scaling.
-    Community detection in this model is much more computationally challenging. 
-    As an early step in this direction,we describe a community detection algorithm for estimating node labels via simulated annealing on the \model{} likelihood. 
+    To estimate our model's parameters when node labels are known, we therefore describe a stochastic expectation-maximization algorithm with favorable computational scaling.
+    Community detection in this model is much more challenging. 
+    As an early step in this direction, we describe a community detection algorithm for estimating node labels via simulated annealing on the \model{} likelihood. 
     In \Cref{sec:results}, we demonstrate our algorithms on synthetic and empirical data. 
     We show that, on synthetic data sampled from \model{}, our stochastic expectation maximization algorithm is both consistent and scalable, and that our simulated annealing algorithm for community detection, though computationally expensive, outperforms other standard methods in certain parameter regimes. 
     On empirical data, our parameter estimates yield insight into the mechanisms governing edge formation.
-    \model{} community detection achieves competitive recovery of observed metadata labels on some data sets known to be challenging to other recent community detection methods.
+    \model{} community detection achieves competitive recovery of observed metadata labels on some data sets known to be challenging to other recent hypergraph community detection methods.
     We conclude in \Cref{sec:discussion} with some discussion of future directions for models of node-labeled hypergraphs with edge-dependence. 
     Our findings highlight the benefits of using explicit stochastic generative models to guide data analysis algorithms for studying homophily and assortativity in polyadic systems.
 
@@ -115,8 +116,8 @@
 
     We propose \Model{} (\model{}), a generative model of growing hypergraphs with binary node labels. 
     \model{} is an extension of the Hyperedge Copy Model (HCM) of He et al. \cite{heEdgeCorrelationsLink2025}. 
-    In the HCM, a new edge $\newedge$ is formed through a combination of three distinct steps: a copy step, in which a previous edge $\seededge$ is sampled and imperfectly copied into $\newedge$; an extant node addition step, in which nodes in the remainder of the node set, $\nodes \setminus \seededge$, are added to $\newedge$; and a novel node addition step, in which nodes are added to both $e$ and $\nodes$ for the first time.
-    \model{} replicates these mechanisms, but adds label-aware parameters to regulate each. 
+    In HCM, a new edge $\newedge$ is formed through a combination of three distinct steps: a copy step, in which a previous edge $\seededge$ is sampled and imperfectly copied into $\newedge$; an extant node addition step, in which nodes in the remainder of the node set, $\nodes \setminus \seededge$, are added to $\newedge$; and a novel node addition step, in which nodes are added to both $e$ and $\nodes$ for the first time.
+    \model{} replicates these mechanisms while adding label-aware parameters to regulate each. 
 
     Formally, a \model{} model state at time $t$ is a hypergraph $\at{\hypergraph}{t} = \paren{\at{\nodes}{t}, \at{\edges}{t}}$, where $\at{\nodes}{t}$ is the set of nodes and $\at{\edges}{t}$ is the set of hyperedges, as well as a binary label vector $\at{\vz}{t} \in \{0, 1\}^{|\at{\nodes}{t}|}$ which assigns to each node a label of either 0 or 1; $z_u$ denotes the label of node $u$.
     Let $\bar{z} = 1 - z$ denote the opposite label of $z$.
@@ -136,7 +137,7 @@
     \end{itemize}
     We let $\paramvector = (\same{\copyrate{}}, \opp{\copyrate{}}, \same{\extantrate{}}, \opp{\extantrate{}}, \same{\novelrate{}}, \opp{\novelrate{}})$ denote the complete vector of model parameters. 
     Formally, the probability of realizing a given hypergraph $\hypergraph$ with label vector $\vz$ under \model{} at time $t$ can be described as a time-dependent probability distribution $\at{p}{t}(\hypergraph, \vz ; \paramvector)$ over the space of hypergraphs with labeled nodes; we omit the time index when otherwise clear from context. 
-    Our \model{} model leverages the hypergraph data structure supplied by the XGI package for polyadic data analysis in Python \cite{landryXGIPythonPackage2023}. 
+    In our software implementation of \model{}, we rely on the hypergraph data structure supplied by the XGI package for polyadic data analysis in Python \cite{landryXGIPythonPackage2023}.
 
 \begin{figure}
     \includegraphics[width=0.495\textwidth]{../fig/community-structure-sims-combined.png}
@@ -144,7 +145,7 @@
             Suite of model simulations illustrating the dependence of community structure, as measured by clique-projection modularity $Q$, on the \model{} parameters. 
             The parameters $\opp{\extantrate} = 0.5$ $\same{\novelrate{}} = 0.2$, and $\opp{\novelrate{}} = 0.1$ are held fixed. 
             Each line corresponds to a different value of $\same{\extantrate{}}$ indicated by the legend.
-            Along the horizontal axis, we vary $\same{\copyrate{}}$ and set $\opp{\copyrate{}} = 1 - \same{\copyrate{}}$. 
+            Along the horizontal axis, we vary the same-label copy rate $\same{\copyrate{}}$ and set $\opp{\copyrate{}} = 1 - \same{\copyrate{}}$. 
             Each parameter combination is simulated $100$ times for $1,000$ timesteps. 
             On either side of the plot, we show small hypergraphs sampled from parameter combinations indicated by the square markers for illustration.
         }\label{fig:community-structure-illustration}
@@ -236,12 +237,12 @@
     The second eigenvector $v_2$ (panel c), however,  is antisymmetric, describing a transient in which a single label group tends to dominate most edges. 
     When $\same{\copyrate{}}$ is sufficiently large, the spectral gap $1 - \lambda_2$ is small (panel a), indicating that this transient decays slowly and that the system may be dominated by edges with a single majority label for relatively long periods of time before equilibrating to the leading eigenvector (panels (d-e)).
 
-    The presence of long transients suggests that, although the \model{} model ultimately converges to a stationary regime with power-law degrees and balanced label populations, it may also serve through its transients as a reasonable generative model of systems without these features. 
-    We note that in settings it may be an undesirable feature of models to possess long transients; in our setting, since we are especially interested in statistical inference as defined below, the long transients in the dynamics do not pose a direct problem.  
+    The presence of long transients suggests that, although the \model{} model ultimately converges to a stationary regime with balanced label populations, it may also serve through its transients as a reasonable generative model of systems without this feature. 
+    We note that in some settings it may be an undesirable feature of models to possess long transients; in our setting, since we are especially interested in statistical inference as defined below, the long transients in the dynamics do not pose a direct problem.  
 
 \subsubsection{Degree Distribution} \label{sec:degree-distribution}
 
-    One model feature we can obtain from the stationary joint distribution $\jointdist \paren{k_0, k_1}$ is the asymptotic degree distribution generated from \model{}.
+    Another model feature we can obtain from the stationary joint distribution $\jointdist \paren{k_0, k_1}$ is the asymptotic degree distribution generated from \model{}.
     This asymptotic distribution follows a power law with an exponent which can be computed in closed form from the model parameters and the stationary joint distribution $\jointdist \paren{k_0, k_1}$. 
     Our derivation is similar to that of He et al. \cite{heEdgeCorrelationsLink2025}, which in turn is based on a derivation by Mitzenmacher \cite{mitzenmacherBriefHistoryGenerative2004}. 
     The argument requires a mean-field assumption. 
@@ -249,11 +250,11 @@
     We assume that, when a node $\focalnode$ is selected from edge $\seededge$ in the edge-sampling step, the degree $d$ of $\focalnode$ is independent of the ratio $\frac{k_0}{k}$ of label-0 nodes in the edge $\seededge$ sampled to form the new edge $\newedge$.
     Under this assumption, it is possible to show that the degree distribution follows a power law with exponent
     \begin{align}
-        \zeta &= 1 + \frac{\brackets{k_0} + \brackets{k_1}}{1 + \same{\copyrate{}}(\moment_{00} + \moment_{11} - 1) + 2\opp{\copyrate{}} \moment_{01}} \label{eq:power-law-exponent}\\ 
-        \moment_{ij} &= \brackets{\frac{k_i k_j}{k}} \;. \nonumber
+        \zeta &= 1 + \frac{\brackets{k_0} + \brackets{k_1}}{1 + \same{\copyrate{}}(\moment_{00} + \moment_{11} - 1) + 2\opp{\copyrate{}} \moment_{01}} \label{eq:power-law-exponent}\;, 
     \end{align}
+    where $\moment_{ij} = \brackets{\frac{k_i k_j}{k}}$. 
     In the expression for $\moment_{ij}$ (and for $\brackets{k_i}$) the expectation is taken with respect to the stationary joint distribution $\jointdist \paren{k_0, k_1}$.
-    A derivation of this result and a computational illustration are provided in Appendix \Cref{sec:degree-distribution-appendix} and \Cref{fig:degrees}. 
+    A derivation of this result and a computational illustration are provided in \Cref{sec:degree-distribution-appendix} and \Cref{fig:degrees}. 
     
 \section{Model Inference} \label{sec:inference}
 
@@ -285,14 +286,13 @@
     This again incurs a quadratic cost per iteration. 
     
     We therefore use a stochastic expectation-maximization (SEM) algorithm \cite{cappeOnLineExpectationMaximization2009} to estimate the parameters $\paramvector$.
-    Each iteration of SEM consists of two steps: the stochatic E-step, in which noisy averages of the sufficient statistics with polynomially-decaying rates are calculated using the current parameter estimates, and the stochastic M-step, in which the parameter estimates are updated using the expected sufficient statistics. 
+    Each iteration of SEM consists of two steps: the stochastic E-step, in which noisy moving averages of the sufficient statistics are calculated using the current parameter estimates, and the stochastic M-step, in which the parameter estimates are updated using the expected sufficient statistics. 
 
     To start the SEM algorithm, we initialize a vector $\atalg{\sufficientstatsvec}{0}$ of sufficient statistics to arbitrary values; in the \model{} model there are two sufficient statistics per copy parameter and one sufficient statistic per each of the four addition parameters, so $\sufficientstatsvec$ has length $8$.
     From $\atalg{\sufficientstatsvec}{0}$, we compute an initial estimate of the parameter vector $\atalg{\hat{\paramvector}}{0} = g(\atalg{\sufficientstatsvec}{0})$ via a function $g$ which maps sufficient statistics to parameter estimates; details on both the sufficient statistics $\sufficientstatsvec$ and the mapping $g$ are provided in \Cref{sec:sufficient-statistics}.
     We then update a moving average of $\sufficientstatsvec$ as follows. 
     In each algorithmic step $\ell$, we pick an edge $e$ uniformly at random from $\hypergraph$. 
-    Then, given current estimates $\atalg{\hat{\paramvector}}{\ell}$, we form a belief distribution over the latent identities of $\seededge \in \edges$ and $\focalnode \in \seededge$ which could have been selected in the edge-
-    step to form $\newedge$. 
+    Then, given current estimates $\atalg{\hat{\paramvector}}{\ell}$, we form a belief distribution over the latent identities of $\seededge \in \edges$ and $\focalnode \in \seededge$ which could have been selected in the edge-copying step to form $\newedge$. 
     Using Bayes' rule, this probability is 
     \begin{widetext}
     \begin{align}
@@ -312,7 +312,7 @@
     where $\atalg{\lr}{\ell}$ is the learning rate at iteration $\ell$; we use a polynomially decaying learning rate in our experiments.
     Our new estimate of the parameter vector $\paramvector$ is then given by a function $\atalg{\hat{\paramvector}}{\ell+1} = g(\atalg{\sufficientstatsvec}{\ell+1})$ of the sufficient statistics, which we also supply in \Cref{sec:sufficient-statistics}.
     \Cref{alg:sem} summarizes this process. 
-    Our version of the algorithm uses an online compuation of $\sufficientstatsvec'$, which allows us to perform the double-sum appearing in \cref{eq:sufficient-stats-update,eq:bayes} only once, and without explicitly storing the resulting belief distribution at any point.  
+    Our version of the algorithm uses an online computation of $\sufficientstatsvec'$, which allows us to perform the double-sum appearing in \cref{eq:sufficient-stats-update,eq:bayes} only once per algorithmic update step, and without explicitly storing the resulting belief distribution at any point.  
 
 
 
@@ -344,7 +344,7 @@
     \begin{align*}
         h(\atalg{\hat{\paramvector}}{\ell}, \atalg{\hat{\paramvector}}{\ell'}) = \max_{i} \left\{\abs{\atalg{\hat{\param}_i}{\ell} - \atalg{\hat{\param}_i}{\ell'}} - \epsilon_\mathrm{abs} - \epsilon_\mathrm{rel} \atalg{\hat{\param}_i}{\ell'}\right\} \;.
     \end{align*}
-    The function $h$ here can be viewed as combining absolute and relative error tolerances, enabling the algorithm to declare convergence even in cases when the parameter estimates are near zero. 
+    The function $h$ can be viewed as combining absolute and relative error tolerances, enabling the algorithm to declare convergence even in cases when the parameter estimates are near zero. 
     In our implementation, we declare convergence at timestep $\ell$ when $h(\atalg{\hat{\paramvector}}{\ell}, \atalg{\hat{\paramvector}}{\ell'}) \leq 0$ for all $\ell'$ in the most recent 500 iterations of the algorithm, with tolerances $\epsilon_\mathrm{rel} = 0.015$ and $\epsilon_\mathrm{abs} = 0.01$.
 
 \subsection{Community Detection via Simulated Annealing} \label{sec:community-detection}
@@ -356,7 +356,8 @@
     In our present approach, we therefore attempt to learn $\vz$ via simulated annealing \cite{kirkpatrickOptimizationSimulatedAnnealing1983},  a general-purpose optimization algorithm which is typically used when other heuristics are not available. 
     Our primary aim is to demonstrate that likelihood maximization in this model can detect label structure in at least some circumstances where other community detection methods perform poorly, thereby motivating the development of more efficient optimization heuristics in future work. 
     
-    A direct evaluation of \cref{eq:likelihood} requires $O(m^2)$ terms, making it expensive to evaluate even for data sets of modest size. 
+    To highlight the computational challenges of this approach, we note that the likelihood function \cref{eq:likelihood} is a sum over all edges $\seededge$ which precede a given edge $\newedge$, and over all nodes $\focalnode$ in each such edge $\seededge$.
+    A direct evaluation of \cref{eq:likelihood} therefore requires $O(m^2)$ terms, making it expensive to evaluate even for data sets of modest size. 
     An important computational limitation of simulated annealing in this context is that the label $z_i$ of node $i$ appears in \emph{all} terms of the likelihood \cref{eq:likelihood} corresponding to edges after which node $i$ arrives. 
     This includes edges in which node $i$ does not participate, implying that we must perform $O(m^2)$ computations even to evaluate the change in likelihood under a proposed change to $z_i$.
     This contrasts to, for example, modularity \cite{newman2004finding}, where the computational cost of moving a node between communities is constant with appropriate use of data structures. 
@@ -364,7 +365,7 @@
     
     To mitigate the computational burden, we use an intersection-based approximation to the likelihood of forming edge $\newedge$ in which we only sum over candidate copied edges $\seededge$ such that $\abs{\seededge \cap \newedge}$ is large.
     The intuition of this approximation, which we justify in detail in \Cref{sec:simulated-annealing-approximation}, is that $\lik(\newedge, \vz_\newedge'|\seededge, \focalnode, \vz; \paramvector)\in O(n^{-x})$, where $n$ is the number of nodes in the hypergraph and $x = \abs{\newedge} - \abs{\newedge\cap \seededge} - \abs{\newedge \setminus \nodes}$ is the number of extant nodes required to form $\newedge$ given $\seededge$. 
-    The essence of the argument is that forming $x$ extant nodes requires $x$ independent samples from the sets $\nodes_0\setminus \seededge$ and $\nodes_1\setminus \seededge$, each of which has probability $O(n^{-1})$ of being selected.
+    The essence of the argument is that forming $x$ extant nodes requires $x$ independent samples from the sets $\nodes_0\setminus \seededge$ and $\nodes_1\setminus \seededge$, each of which has probability $O(n^{-1})$ of success.
     We  therefore design our algorithm to maximize the objective function $\tilde{\cL}(\vz) = \log \tilde{\lik}(\hypergraph, \vz ; \paramvector)$
     where $\tilde{\lik}(\hypergraph, \vz ; \paramvector)$ is the likelihood of $\hypergraph$ and $\vz$ under the intersection-based approximation.
     A single epoch consists of $n$ individual update steps. 
@@ -408,7 +409,7 @@
 
     We also use a custom acceptance schedule $\atalg{\acceptprob}{\ell}$ for our simulated annealing implementation.
     Our approach is motivated by the observation that, in our application, the change in the objective $\tilde{\cL}$ of a proposal can vary significantly depending on the size of the hypergraph under study.
-    Thus, in our early experiments, traditional annealing schedules such as harmonic or exponential decay struggled to still occasionally accept proposals that decrease $\tilde{\cL}$. 
+    Thus, in our early experiments, traditional annealing schedules such as harmonic or exponential decay struggled to occasionally accept proposals that decrease $\tilde{\cL}$. 
     Our custom implementation instead takes an adaptive approach based on the distribution of proposals previously observed. 
     In the first epoch, we accept \emph{all} proposals, while storing the changes to the objective $\tilde{\cL}$ produced by those proposals. 
     At the end of the epoch, we compute the standard deviation $\sigma(\Delta \tilde{\cL})$ of the changes in $\tilde{\cL}$ observed during the epoch. 
@@ -511,7 +512,7 @@ Further investigation of the relationship between reciprocity and edge copying i
 
 The novel node estimates for both the congressional datasets are very small. 
 The largest difference in our estimates for these two systems is in the extant node addition parameter estimates; the \texttt{house-bills} data set has estimates $\same{\hat{\extantrate}}$ and $\opp{\hat{\extantrate}}$ which are each roughly three times larger than their values in the \texttt{senate-bills} data set.
-These estimates suggest the operation of similar levels of party homophily in the cosponsorship of bills via extant node addition, while reflecting the higher mean edge size of \texttt{house-bills}, where a bill is co-sponsored by a mean of over 20 congresspersons, as opposed to the mean of 8 in \texttt{senate-bills}. 
+These estimates suggest the operation of similar levels of party homophily in the cosponsorship of bills via extant node addition, while reflecting the higher mean edge size of \texttt{house-bills}, where a bill is cosponsored by a mean of over 20 congresspersons, as opposed to the mean of 8 in \texttt{senate-bills}. 
 % That is, a bill in the House of Representatives has on average more cosponsors than a bill in the Senate, and since only about half of $\seededge$ is copied to $\newedge$, and $\opp{\novelrate}$ and $\same{\novelrate}$ are close to zero, the extant node parameters will grow proportionally to the mean edge size.
 
     
@@ -523,7 +524,7 @@ Any users who were included in \texttt{enron-emails} with core users, but whose 
 Each hyperedge represents an email between a set of nodes, or users.
 Therefore, each hyperedge must contain at least one core node.
 Since 73\% of edges in the hypergraph have size 2, and less than one percent of the nodes in the hypergraph are core nodes, most edges (67\%) join a core node to a fringe node, generating disassortativity with respect to these labels.  
-The high magnitude of the copy parameters, particularly $\copyrate_-$, is a result of the nature of email — rarely does an email interaction between a group of users occur only once.
+The high magnitude of the copy parameters, particularly $\copyrate_-$, is a result of the nature of email—rarely does an email interaction between a group of users occur only once.
 Often, an email is precipitated by an existing conversation between that set of users, making the edge copy mechanism well suited for modeling email network growth.
 
 
@@ -563,20 +564,18 @@ In this condition, we use a default value of $\paramvector' = \thetaguess$.
 We compare these methods against each other and against a baseline of Laplacian spectral clustering \cite{luxburg2007tutorial} applied to the weighted clique projection of the hypergraph. 
 We assess the effectiveness of these techniques and our method with a measure of clustering effectiveness, the adjusted Rand index (ARI) \cite{hubert1985comparing}.
 In each panel of \Cref{fig:community-synthetic}, we show the performance of each of these models as a single entry of $\paramvector$ is varied while the others are held fixed. 
-Unsurprisingly, simulated annealing under the Nishimori condition outperforms simulated annealing under the fixed condition. 
+Unsurprisingly, simulated annealing under the Nishimori condition consistently outperforms simulated annealing under the fixed condition. 
 For strong homophily (larger values of the varied parameter), simulated annealing under the Nishimori condition can nevertheless be outperformed by Laplacian spectral clustering. 
 Notably, however, there are regions of parameter space, especially those with weak homophily (smaller values of the varied parameter), in which both simulated annealing under the fixed condition and under the Nishimori condition outperform Laplacian spectral clustering. 
 This result is in some sense unsurprising, since we perform our experiment on synthetic samples drawn directly from the \model{} model.
 Nevertheless, these experiments suggest that there exist classes of hypergraphs in which community structure can be more reliably detected via likelihood maximization under \model{} than by at least this standard graph method. 
 
-Indeed, we observe relatively favorable performance of the \model{} model on empirical data as well. 
+Indeed, we observe promising performance of the \model{} model on empirical data as well. 
 We evaluate our simulated annealing algorithm on a subset of our empirical data sets: \texttt{senate-bills}, \texttt{primary-school}, and \texttt{high-school}; the poor scaling of simulated annealing with the number of nodes $n$ made it computationally prohibitive to run on the larger \texttt{house-bills}, \texttt{enron-emails}, and \texttt{coauthorship} data sets.
-We use the class membership of the students in \texttt{primary-school} and \texttt{high-school} as the ground truth labels in this section instead of gender because community structure has been previously detected with these labels \cite{chodrowGenerativeHypergraphClustering2021}.  
+We use the class membership of the students in \texttt{primary-school} and \texttt{high-school} as the ground truth labels in this section instead of gender because previous works have successfully detected community structure in these data sets using these labels \cite{chodrowGenerativeHypergraphClustering2021}.  
 For our experiments we compare the binary labels generated by our simulated annealing algorithm against the multinary ground-truth class labels. 
 Since in the context of community detection the labels $\vz$ (and therefore parameter estimates $\hat{\paramvector}$) are not available, we instead use a single, fixed parameter vector for each of these three experiments: $\hat{\paramvector} = (0.90, 0.10, 1.00, 0.25, 0.001, 0.001)$.
-The zero values for the novel node addition parameters reflect a choice of algorithmic convenience. 
 All of these data sets are appropriately modeled with very small values of $\same{\novelrate}$ and $\opp{\novelrate}$ under our model due to their large number of edges compared to the small number of nodes.  
-To simplify computation, we instead simply assume that all nodes exist in the system at all times, even if they have not yet participated in an edge. 
 
 We compare \model{} simulated annealing against several competitors. 
 The all-or-nothing hypergraph modularity of \cite{chodrowGenerativeHypergraphClustering2021} does not allow the user to specify a desired number of clusters, but because it returns a binary partition on \texttt{senate-bills}, we can compare directly on this data set. 
@@ -595,24 +594,10 @@ We also include as comparisons two dyadic methods, implemented on the weighted c
     \label{fig:community-empirical}
 \end{figure}
 
-In \Cref{fig:community-empirical}, we observe that \model{} simulated annealing outperforms both of the dyadic methods---greedy-modularity and spectral clustering---on \texttt{senate-bills} in all 10 runs in ARI.  
+In \Cref{fig:community-empirical}, we observe that \model{} simulated annealing outperforms both of the dyadic methods---greedy modularity and spectral clustering---on \texttt{senate-bills} in all 10 runs in ARI.  
 On \texttt{primary-school}, simulated annealing performs comparably in ARI to the competitor methods, with a slightly lower average ARI compared to spectral clustering and greedy modularity's results.  
-However, simulated annealing performs worse on \texttt{high-school} in ARI compared to its competitors.
+However, simulated annealing performs worse on \texttt{high-school} in ARI compared to its dyadic competitors.
 The relatively consistent performance of \model{} simulated annealing across these three data sets suggests that explicitly modeling dependence between edges may provide promising future directions in community detection, motivating a need for much more efficient heuristics with which to carry out the optimization. 
-
-
-
-
-
-% \begin{figure*}
-%     \includegraphics[width=\textwidth]{../fig/community-synthetic-data-viz-main.png}
-%     \caption{
-%         Community detection results on synthetic data.
-%         Each pixel represents \synthrepetitions{} independent hypergraphs generated from our model with \synthtimesteps{} timesteps. 
-%         In each heatmap, we vary $\same{\copyrate{}}$ and $\opp{\copyrate{}}$, holding $(\same{\extantrate{}}, \opp{\extantrate{}}, \same{\novelrate{}}, \opp{\novelrate{}}) =
-%         (\synthfixedlambdaplus, \synthfixedlambdaminus, \synthfixedgammaplus, \synthfixedgammaminus)$. 
-%     } \label{fig:community-synthetic}
-% \end{figure*}
 
 
 \section{Discussion} \label{sec:discussion}
@@ -623,18 +608,19 @@ The relatively consistent performance of \model{} simulated annealing across the
     We have also demonstrated that, in some circumstances, maximum-likelihood inference of node labels $\vz$ via simulated annealing, though computationally expensive, can outperform both dyadic and recent polyadic community detection algorithms that proceed from the assumption of conditional edge independence. 
     We interpret this latter result as proof-of-concept that explicitly modeling edge-dependence can be a useful framework for community detection in hypergraphs. 
     
-    Considering the considerable theoretical and computational complications to modeling edge-dependence in hypergraphs, an important question is: \emph{when is it worth the effort to model edge-dependence?} 
+    Acknowledging the considerable theoretical and computational complications of modeling edge-dependence, an important question is: \emph{when is it worth the effort?} 
     The answer to this question hinges on the analytic aims and the data under analysis.
     It is tempting to suppose that, as the number of nodes and edges grows large, the effects of edge-dependence will become asymptotically negligible and that simpler models may be preferred. 
     The situation, however, is somewhat unclear. 
     For example, many large empirical hypergraphs have very high rates of large intersections between edges; furthermore, these rates decay slowly as edges are added to the system \cite{heEdgeCorrelationsLink2025}.
-    These interactions are signatures of edge-dependence operating on long-timescales, suggesting that models that factor in edge dependence may still be preferred in this setting. 
-    A more systematic investigation into when explicitly modeling edge dependence supports data science with hypergraphs would be a very welcome direction of future work.  
-
-    For some empirical hypergraphs, homophily may vary among the edges in a hypergraph, depending on their size \cite{veldt2023combinatorial}.
-    Existing approaches to explicitly accounting for this dependence in growing hypergraph models \cite{laber2025effects} are not well-suited for our parameterization, where all parameters determine both the expected edge size and the amount of homophily.
+    These interactions are signatures of edge-dependence operating on long timescales, suggesting that models that factor in edge dependence may still be preferred in this setting. 
+    A more systematic investigation into the modeling contexts which call for explicitly accounting for edge-dependence is an important and welcome direction for future work. 
     
-    Another direction of future work concerns practical community detection using the \model{} model.
+    For some empirical hypergraphs, homophily may vary among the edges in a hypergraph, depending on their size \cite{veldt2023combinatorial}.
+    Existing approaches to explicitly accounting for this dependence in growing hypergraph models \cite{laber2025effects} are not well suited for our parameterization, where all parameters determine both the expected edge size and the amount of homophily.
+    Extending our proposed model to the setting of size-dependent homophily is another promising direction.
+    
+    Computationally tractable community detection under the \model{} model is another key challenge.
     Most obviously, although our results show that maximum-likelihood inference in the \model{} model is promising for detecting certain kinds of community structure, the simulated annealing method we have used is computationally impractical on data sets of even relatively modest size. 
     Developing more efficient heuristics for maximizing the likelihood over $\vz$ will be an important direction for scalable application of the \model{} model for community detection. 
     Scalability may also imply opportunities for improved performance.
@@ -647,11 +633,13 @@ The relatively consistent performance of \model{} simulated annealing across the
     One obvious extension is to multinary node labels, which would enable multiway community detection algorithms. 
     Another approach is to relax the assumption that \emph{every} edge is formed through the edge-copying mechanism; one could instead allow some edges to form spontaneously without copying an earlier edge. 
     A final possible extension is to incorporate recency-bias \cite{bensonSequencesSets2018} into the copy mechanism, so that more recent edges are more likely to be copied while edges that are sufficiently old may cease to be copied at all. 
+
     We hope that \model{} can provide a useful jumping-off point for future work in generative modeling and algorithms for hypergraphs with edge dependence mediated by node labels.
 
 \begin{acknowledgments}
-    PSC acknowledges support from the National Science Foundation under DMS-2407058.
-    Compute was provided by Middlebury College through support from the National Science Foundation under award 1827373. 
+    PSC acknowledges support from the National Science Foundation under award DMS-2407058. 
+    All authors acknowledge computational resources maintained by Middlebury College with support from the National Science Foundation under award BCS-1827373. 
+    We are grateful to Becky Tang, Shelby Kimmel, and Frank Swenton for helpful conversations. 
 \end{acknowledgments}
 
 \section*{Data Availability}
@@ -661,7 +649,7 @@ The relatively consistent performance of \model{} simulated annealing across the
 
 \section*{Use of Generative Language Models}
 
-    Generative language models were used to assist the authors in implementing the model, methods and experiments shown in this paper. 
+    Generative language models were used to assist the authors in implementing the model, methods, and experiments shown in this paper. 
     The authors carefully reviewed and revised all code and associated outputs. 
     The authors are fully responsible for the correctness of all theory, methods and results presented in this paper.
     
@@ -872,7 +860,7 @@ The relatively consistent performance of \model{} simulated annealing across the
 
 
 
-    \section{Approximation Argument for Simulated Anealing}\label{sec:simulated-annealing-approximation}
+    \section{Approximation Argument for Simulated Annealing}\label{sec:simulated-annealing-approximation}
 
         This section provides further detail on the approximation to the likelihood described in \Cref{sec:community-detection} and used in our simulated annealing implementation. 
         The likelihood of an edge $e$ being generated in timestep $t$ can be written 
@@ -990,7 +978,7 @@ The relatively consistent performance of \model{} simulated annealing across the
                 Solid point gives the highest likelihood and corresponding ARI achieved by simulated annealing over the course of the run. 
             }
         \end{figure*}
-        We provide simple illustration of a single run of simulated annealing as described in \Cref{algocf:simulated_annealing_first_epoch,algocf:simulated_annealing} for community detection in a hypergraph generated from our model.
+        We provide a simple illustration of a single run of simulated annealing as described in \Cref{algocf:simulated_annealing_first_epoch,algocf:simulated_annealing} for community detection in a hypergraph generated from our model.
         In this simulation, we generated a simple hypergraph according to our model with \simannviznumnodes{} nodes and \simannviznumedges{} edges.
         Running simulated annealing for \simannviznumsteps{} steps, we obtained a maximum log-likelihood of \simannvizmaxll{} nats per edge with an Adjusted Rand Index (ARI) against ground-truth of \simannvizmaxllari{}. 
         Laplacian spectral clustering as implemented in the Python package \texttt{networkx} \cite{networkx} obtained an ARI of \simannvizspectralari{}.
